@@ -1,0 +1,240 @@
+/**
+ * Lógica de la Aplicación Educativa - Dominando los Decimales
+ */
+const app = (function() {
+    // Estado de la aplicación
+    const state = {
+        currentModule: null,
+        score: { correct: 0, incorrect: 0 },
+        currentExercise: null
+    };
+
+    // Referencias al DOM
+    const views = {
+        menu: document.getElementById('menu-view'),
+        exercise: document.getElementById('exercise-view')
+    };
+    const ui = {
+        correct: document.getElementById('score-correct'),
+        incorrect: document.getElementById('score-incorrect'),
+        percentage: document.getElementById('score-percentage'),
+        title: document.getElementById('exercise-title'),
+        instruction: document.getElementById('exercise-instruction'),
+        content: document.getElementById('exercise-content'),
+        feedback: document.getElementById('feedback-area'),
+        btnCheck: document.getElementById('btn-check'),
+        btnNext: document.getElementById('btn-next')
+    };
+
+    // Utilidades matemáticas y generadores
+    const utils = {
+        getRandomInt: (min, max) => Math.floor(Math.random() * (max - min + 1)) + min,
+        getDecimalName: (length) => {
+            if (length === 1) return 'décimas';
+            if (length === 2) return 'centésimas';
+            return 'milésimas';
+        },
+        shuffleArray: (array) => array.sort(() => Math.random() - 0.5)
+    };
+
+    // --- Módulo 1: Lectura de Decimales ---
+    function generateLectura() {
+        ui.title.textContent = "Lectura de Decimales";
+        
+        const enteros = utils.getRandomInt(0, 999);
+        const decimales = utils.getRandomInt(1, 999);
+        const decStr = decimales.toString();
+        const numToRead = `${enteros},${decStr}`;
+        
+        ui.instruction.innerHTML = `¿Cómo se lee correctamente el número <strong>${numToRead}</strong>?`;
+
+        const correctText = `${enteros} unidades y ${decimales} ${utils.getDecimalName(decStr.length)}`;
+        
+        // Generar distractores (respuestas incorrectas)
+        const options = [correctText];
+        const wrongNames = ['décimas', 'centésimas', 'milésimas'].filter(n => n !== utils.getDecimalName(decStr.length));
+        
+        options.push(`${enteros} unidades y ${decimales} ${wrongNames[0]}`);
+        options.push(`${enteros} unidades y ${decimales} ${wrongNames[1]}`);
+        options.push(`${decimales} unidades y ${enteros} ${utils.getDecimalName(decStr.length)}`);
+
+        utils.shuffleArray(options);
+        state.currentExercise = { answer: correctText };
+
+        // Renderizar opciones múltiples
+        let html = '<div class="options-grid">';
+        options.forEach((opt, index) => {
+            html += `
+                <label class="option-label">
+                    <input type="radio" name="readingOpt" value="${opt}">
+                    ${opt}
+                </label>
+            `;
+        });
+        html += '</div>';
+        ui.content.innerHTML = html;
+    }
+
+    // --- Módulo 2: Redondeo ---
+    function generateRedondeo() {
+        ui.title.textContent = "Redondeo de Decimales";
+        
+        const num = (Math.random() * 100).toFixed(4); // Número con 4 decimales
+        const types = [
+            { name: 'la unidad', decimals: 0 },
+            { name: 'la décima', decimals: 1 },
+            { name: 'la centésima', decimals: 2 },
+            { name: 'la milésima', decimals: 3 }
+        ];
+        const type = types[utils.getRandomInt(0, types.length - 1)];
+        
+        // Cálculo preciso de redondeo en JS
+        const correctAnswer = Number(Math.round(num + 'e' + type.decimals) + 'e-' + type.decimals).toString().replace('.', ',');
+
+        ui.instruction.innerHTML = `Redondea el número <strong>${num.replace('.', ',')}</strong> a <strong>${type.name}</strong>.`;
+        
+        state.currentExercise = { answer: correctAnswer };
+
+        ui.content.innerHTML = `
+            <div class="input-group">
+                <label for="round-input">Escribe tu respuesta:</label>
+                <input type="text" id="round-input" class="input-control" placeholder="Ej: 12,34" autocomplete="off">
+            </div>
+        `;
+    }
+
+    // --- Módulo 3: Notación Científica ---
+    function generateNotacion() {
+        ui.title.textContent = "Notación Científica";
+        
+        const isLarge = Math.random() > 0.5;
+        let numStr, coeff, exp;
+
+        if (isLarge) {
+            coeff = (Math.random() * 9 + 1).toFixed(2); // Ej: 6.50
+            exp = utils.getRandomInt(4, 9);
+            numStr = (parseFloat(coeff) * Math.pow(10, exp)).toString();
+        } else {
+            coeff = (Math.random() * 9 + 1).toFixed(2);
+            exp = -utils.getRandomInt(3, 6);
+            numStr = (parseFloat(coeff) * Math.pow(10, exp)).toFixed(Math.abs(exp) + 2);
+        }
+
+        // Limpieza para formato español
+        numStr = numStr.replace('.', ',');
+        const correctCoeff = parseFloat(coeff).toString().replace('.', ',');
+        const correctExp = exp.toString();
+
+        ui.instruction.innerHTML = `Escribe en notación científica el número: <strong>${numStr}</strong>`;
+        state.currentExercise = { coeff: correctCoeff, exp: correctExp };
+
+        ui.content.innerHTML = `
+            <div class="scientific-inputs">
+                <input type="text" id="sci-coeff" class="input-control" placeholder="Ej: 6,5" autocomplete="off" aria-label="Coeficiente">
+                <span> &times; 10 <sup>a la</sup> </span>
+                <input type="number" id="sci-exp" class="input-control" placeholder="Exponente" autocomplete="off" aria-label="Exponente">
+            </div>
+        `;
+    }
+
+    // --- Control de Flujo y Validación ---
+    function updateScoreBoard() {
+        ui.correct.textContent = state.score.correct;
+        ui.incorrect.textContent = state.score.incorrect;
+        const total = state.score.correct + state.score.incorrect;
+        const percentage = total === 0 ? 0 : Math.round((state.score.correct / total) * 100);
+        ui.percentage.textContent = `${percentage}%`;
+    }
+
+    function switchView(viewName) {
+        Object.values(views).forEach(v => v.classList.remove('view--active'));
+        views[viewName].classList.add('view--active');
+        ui.feedback.innerHTML = '';
+        ui.feedback.className = 'feedback-area';
+        ui.btnCheck.classList.remove('hidden');
+        ui.btnNext.classList.add('hidden');
+    }
+
+    return {
+        startModule: function(module) {
+            state.currentModule = module;
+            switchView('exercise');
+            this.nextExercise();
+        },
+        
+        nextExercise: function() {
+            ui.feedback.innerHTML = '';
+            ui.feedback.className = 'feedback-area';
+            ui.btnCheck.classList.remove('hidden');
+            ui.btnNext.classList.add('hidden');
+
+            if (state.currentModule === 'lectura') generateLectura();
+            else if (state.currentModule === 'redondeo') generateRedondeo();
+            else if (state.currentModule === 'notacion') generateNotacion();
+        },
+
+        checkAnswer: function() {
+            let isCorrect = false;
+            let userAnswer = '';
+            let expectedAnswer = '';
+
+            if (state.currentModule === 'lectura') {
+                const selected = document.querySelector('input[name="readingOpt"]:checked');
+                if (!selected) {
+                    alert("Por favor, selecciona una opción.");
+                    return;
+                }
+                userAnswer = selected.value;
+                expectedAnswer = state.currentExercise.answer;
+                isCorrect = (userAnswer === expectedAnswer);
+                
+                // Deshabilitar radios
+                document.querySelectorAll('input[name="readingOpt"]').forEach(el => el.disabled = true);
+            } 
+            else if (state.currentModule === 'redondeo') {
+                const input = document.getElementById('round-input');
+                userAnswer = input.value.trim().replace('.', ',');
+                expectedAnswer = state.currentExercise.answer;
+                if(userAnswer === '') return alert("Escribe una respuesta");
+                isCorrect = (userAnswer === expectedAnswer);
+                input.disabled = true;
+            } 
+            else if (state.currentModule === 'notacion') {
+                const coeffInput = document.getElementById('sci-coeff');
+                const expInput = document.getElementById('sci-exp');
+                const userCoeff = coeffInput.value.trim().replace('.', ',');
+                const userExp = expInput.value.trim();
+                
+                if(userCoeff === '' || userExp === '') return alert("Completa ambos campos");
+                
+                isCorrect = (userCoeff === state.currentExercise.coeff && userExp === state.currentExercise.exp);
+                expectedAnswer = `${state.currentExercise.coeff} &times; 10<sup>${state.currentExercise.exp}</sup>`;
+                coeffInput.disabled = true;
+                expInput.disabled = true;
+            }
+
+            // Actualizar Puntuación
+            if (isCorrect) {
+                state.score.correct++;
+                ui.feedback.innerHTML = '¡Excelente! Respuesta correcta. 🎉';
+                ui.feedback.className = 'feedback-area feedback--correct';
+            } else {
+                state.score.incorrect++;
+                ui.feedback.innerHTML = `No es correcto. La solución era: <strong>${expectedAnswer}</strong>. ¡A la próxima! 💪`;
+                ui.feedback.className = 'feedback-area feedback--incorrect';
+            }
+
+            updateScoreBoard();
+            ui.btnCheck.classList.add('hidden');
+            ui.btnNext.classList.remove('hidden');
+            ui.btnNext.focus(); // Foco para accesibilidad
+        },
+
+        returnToMenu: function() {
+            // Opcional: reiniciar puntuación al salir
+            // state.score = { correct: 0, incorrect: 0 }; 
+            // updateScoreBoard();
+            switchView('menu');
+        }
+    };
+})();

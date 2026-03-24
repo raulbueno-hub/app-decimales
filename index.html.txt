@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dominando los Decimales - 1º ESO</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>Dominando los Decimales</h1>
+            <p>Matemáticas - 1º ESO</p>
+        </header>
+
+        <main class="app-main">
+            <section id="menu-view" class="view view--active" aria-label="Menú Principal">
+                <h2>Elige un desafío:</h2>
+                <nav class="menu-nav">
+                    <button class="btn btn--menu" onclick="app.startModule('lectura')">Lectura de Decimales</button>
+                    <button class="btn btn--menu" onclick="app.startModule('redondeo')">Redondeo</button>
+                    <button class="btn btn--menu" onclick="app.startModule('notacion')">Notación Científica</button>
+                </nav>
+            </section>
+
+            <section id="exercise-view" class="view" aria-label="Área de Ejercicios">
+                <div class="score-board" aria-live="polite">
+                    <span>Aciertos: <strong id="score-correct">0</strong></span>
+                    <span>Fallos: <strong id="score-incorrect">0</strong></span>
+                    <span>Efectividad: <strong id="score-percentage">0%</strong></span>
+                </div>
+
+                <h2 id="exercise-title" class="exercise-title">Título del Ejercicio</h2>
+                <p id="exercise-instruction" class="exercise-instruction">Instrucciones aquí</p>
+                <div id="exercise-content" class="exercise-content">
+                    </div>
+
+                <div id="feedback-area" class="feedback-area" aria-live="assertive"></div>
+
+                <div class="action-buttons">
+                    <button id="btn-check" class="btn btn--primary" onclick="app.checkAnswer()">Comprobar</button>
+                    <button id="btn-next" class="btn btn--secondary hidden" onclick="app.nextExercise()">Siguiente Ejemplo</button>
+                    <button class="btn btn--danger" onclick="app.returnToMenu()">Volver al Menú</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p>Creado para potenciar el aprendizaje interactivo.</p>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
